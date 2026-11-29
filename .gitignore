@@ -21,3 +21,9 @@ Thumbs.db
 # Runtime-generated files
 *.log
 report_*.pdf
+
+# Local scan data and generated artifacts
+*.db
+*.sqlite3
+scan_results.csv
+report_*.pdf
