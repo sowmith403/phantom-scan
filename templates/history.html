@@ -111,6 +111,7 @@
                     <a href="/report/{{ scan[0] }}" class="act-btn act-pdf">PDF</a>
                     <form method="POST" action="/delete/{{ scan[0] }}" style="display:inline"
                           onsubmit="return confirm('Delete scan of {{ scan[1] }}?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                       <button type="submit" class="act-btn act-delete">Delete</button>
                     </form>
                   </div>
