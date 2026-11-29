@@ -31,15 +31,32 @@ from scanner import (
 )
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get(
-    "PHANTOMSCAN_SECRET_KEY",
-    "dev-only-change-this-secret-key",
-)
+app.config["SECRET_KEY"] = os.environ.get("PHANTOMSCAN_SECRET_KEY") or os.urandom(32)
+
 app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_NAME"] = "phantomscan_session"
+app.config["PERMANENT_SESSION_LIFETIME"] = 1800
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("PHANTOMSCAN_COOKIE_SECURE") == "1"
 
 init_db()
+
+
+@app.before_request
+def protect_post_requests():
+    if "csrf_token" not in session:
+        session["csrf_token"] = os.urandom(32).hex()
+    if request.method == "POST":
+        supplied = request.form.get("csrf_token", "")
+        expected = session.get("csrf_token", "")
+        import hmac
+        if not supplied or not expected or not hmac.compare_digest(supplied, expected):
+            return "Invalid or missing CSRF token. Refresh the page and try again.", 400
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": session.get("csrf_token", "")}
 
 
 def login_required(f):
@@ -253,8 +270,8 @@ def update_password():
         flash("New passwords do not match.", "error")
         return redirect("/settings#account")
 
-    if len(new_password) < 8:
-        flash("New password must contain at least 8 characters.", "error")
+    if len(new_password) < 12:
+        flash("New password must contain at least 12 characters.", "error")
         return redirect("/settings#account")
 
     username = session["user"]
