@@ -254,6 +254,7 @@
             <div class="settings-card-header">Change Password</div>
             <div class="settings-card-body">
               <form method="POST" action="/change-password">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <div class="alert alert-info" style="margin-bottom:16px">
                 Password changes take effect immediately after a successful update.
               </div>
@@ -321,6 +322,7 @@
                   <div class="toggle-desc">Permanently removes all scans from the database. This cannot be undone.</div>
                 </div>
                 <form method="POST" action="/admin/delete-all" onsubmit="return confirmDeleteAll()">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                   <button class="btn btn-danger" type="submit">Delete All</button>
                 </form>
               </div>
