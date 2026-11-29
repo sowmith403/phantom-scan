@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="{{ csrf_token }}">
 <title>PhantomScan — SOC Dashboard</title>
 <link rel="stylesheet" href="/static/style.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -327,8 +328,6 @@ function portPreview(details){
   return ports.slice(0,2).map(p=>`Port ${p.port} ${p.service||"unknown"}`).join(" · ") + (ports.length>2 ? " · …" : "");
 }
 
-}
-
 /* ── Load stats ── */
 async function loadStats(){
   try {
@@ -375,7 +374,7 @@ async function loadScans(){
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <a href="/report/${s.id}" class="act-btn act-pdf">PDF</a>
               <a href="/api/scan/${s.id}" target="_blank" class="act-btn act-view">View</a>
-              <button class="act-btn act-delete" onclick="deleteScan(${s.id},'${s.target}')">Delete</button>
+              <button class="act-btn act-delete" onclick="deleteScan(${s.id})">Delete</button>
             </div>
           </td>
         </tr>`;
@@ -492,10 +491,10 @@ document.addEventListener("keydown", e=>{
 });
 
 /* ── Delete ── */
-async function deleteScan(id, target){
-  if(!confirm(`Delete scan of "${target}"?\nThis cannot be undone.`)) return;
+async function deleteScan(id){
+  if(!confirm(`Delete scan #${id}?\nThis cannot be undone.`)) return;
   try {
-    await fetch(`/delete/${id}`, {method:"POST"});
+    await fetch(`/delete/${id}`, {method:"POST", headers:{"X-CSRF-Token":document.querySelector("meta[name=csrf-token]").content}});
     refreshAll();
   } catch(e){ alert("Delete failed. Please try again."); }
 }
