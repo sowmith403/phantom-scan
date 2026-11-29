@@ -265,6 +265,7 @@ function updateClock(){
 }
 setInterval(updateClock,1000); updateClock();
 
+function escapeHtml(value){return String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');}
 function riskClass(s){ return s<=25?"low":s<=50?"medium":s<=75?"high":"critical"; }
 function riskLabel(s){ return s<=25?"LOW":s<=50?"MED":s<=75?"HIGH":"CRIT"; }
 
@@ -288,10 +289,10 @@ async function loadIntel(){
     const high = scans.filter(s=>s.risk>=50);
     document.getElementById("highRiskTable").innerHTML = high.length
       ? high.map(s=>`<tr>
-          <td>${s.target}</td>
+          <td>${escapeHtml(s.target)}</td>
           <td style="font-weight:700;color:${s.risk>75?'var(--red)':s.risk>50?'var(--orange)':'var(--yellow)'}">${s.risk}</td>
           <td><span class="risk-pill risk-${riskClass(s.risk)}">${riskLabel(s.risk)}</span></td>
-          <td style="color:var(--muted)">${s.time||"—"}</td>
+          <td style="color:var(--muted)">${escapeHtml(s.time||"—")}</td>
         </tr>`).join("")
       : `<tr><td colspan="4" class="empty">No high-risk targets found.</td></tr>`;
 
@@ -299,10 +300,10 @@ async function loadIntel(){
     document.getElementById("recentTable").innerHTML = scans.length
       ? scans.slice(0,10).map(s=>`<tr>
           <td class="td-mono" style="color:var(--muted)">#${s.id}</td>
-          <td class="td-mono">${s.target}</td>
+          <td class="td-mono">${escapeHtml(s.target)}</td>
           <td style="font-family:var(--font-mono);font-weight:700">${s.risk}</td>
           <td><span class="risk-pill risk-${riskClass(s.risk)}">${riskLabel(s.risk)}</span></td>
-          <td style="color:var(--muted);font-family:var(--font-mono);font-size:11px">${s.time||"—"}</td>
+          <td style="color:var(--muted);font-family:var(--font-mono);font-size:11px">${escapeHtml(s.time||"—")}</td>
           <td><a href="/report/${s.id}" style="color:var(--accent);font-size:11px">↓ PDF</a></td>
         </tr>`).join("")
       : `<tr><td colspan="6" class="empty">No scans yet. <a href="/" style="color:var(--accent)">Run a scan.</a></td></tr>`;
