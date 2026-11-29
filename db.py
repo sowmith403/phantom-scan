@@ -51,10 +51,16 @@ def init_db():
         )
         """)
 
-        c.execute("""
-        INSERT OR IGNORE INTO users (username, password)
-        VALUES (?, ?)
-        """, ("admin", generate_password_hash("admin123")))
+        # Create the initial administrator only when an explicit password is supplied.
+        # This avoids shipping a known default credential in fresh installations.
+        initial_password = os.environ.get("PHANTOMSCAN_ADMIN_PASSWORD")
+        if initial_password:
+            if len(initial_password) < 12:
+                raise ValueError("PHANTOMSCAN_ADMIN_PASSWORD must be at least 12 characters.")
+            c.execute("""
+            INSERT OR IGNORE INTO users (username, password)
+            VALUES (?, ?)
+            """, ("admin", generate_password_hash(initial_password)))
 
 
 def save_scan(target, ports, ssl, headers, risk, timestamp, port_details=""):
