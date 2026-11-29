@@ -1,3 +1,4 @@
+import ipaddress
 import json
 import os
 import re
@@ -42,17 +43,47 @@ def normalize_target(target):
     parsed = urlparse(candidate)
     hostname = parsed.hostname
 
+    if parsed.username or parsed.password:
+        raise ValueError("Credentials are not allowed in a scan target.")
+    if parsed.scheme and parsed.scheme.lower() not in {"http", "https"}:
+        raise ValueError("Only HTTP and HTTPS target URLs are supported.")
     if not hostname:
         raise ValueError("Invalid target. Enter a domain name or IP address.")
 
-    hostname = hostname.strip(".")
-    if not HOSTNAME_RE.fullmatch(hostname):
-        raise ValueError("Invalid target. Enter a valid hostname or IP address.")
-
+    hostname = hostname.rstrip(".")
     if len(hostname) > 253:
         raise ValueError("Target hostname is too long.")
 
+    try:
+        ipaddress.ip_address(hostname)
+    except ValueError:
+        if not HOSTNAME_RE.fullmatch(hostname):
+            raise ValueError("Invalid target. Enter a valid hostname or IP address.")
+        labels = hostname.split(".")
+        if any(not label or len(label) > 63 or label.startswith("-") or label.endswith("-") for label in labels):
+            raise ValueError("Invalid target hostname.")
     return hostname
+
+
+def validate_public_target(target):
+    """Block private, loopback, link-local and reserved destinations by default."""
+    if os.environ.get("PHANTOMSCAN_ALLOW_PRIVATE_TARGETS") == "1":
+        return
+    try:
+        addresses = {ipaddress.ip_address(target)}
+    except ValueError:
+        try:
+            addresses = {
+                ipaddress.ip_address(item[4][0])
+                for item in socket.getaddrinfo(target, None, type=socket.SOCK_STREAM)
+            }
+        except socket.gaierror as exc:
+            raise ValueError("Target hostname could not be resolved.") from exc
+    if not addresses or any(not address.is_global for address in addresses):
+        raise ValueError(
+            "Private or non-public targets are blocked by default. "
+            "Set PHANTOMSCAN_ALLOW_PRIVATE_TARGETS=1 only for authorized lab testing."
+        )
 
 
 def _port_risk(port):
@@ -91,6 +122,7 @@ def scan_ports(target, include_details=False):
     the cost of a full 65,535-port scan while providing service/version details.
     """
     target = normalize_target(target)
+    validate_public_target(target)
     started = time.perf_counter()
 
     arguments = (
@@ -172,6 +204,7 @@ def analyze_ports(open_ports):
 
 def ssl_check(target):
     target = normalize_target(target)
+    validate_public_target(target)
     results = []
 
     try:
@@ -226,6 +259,7 @@ REQUIRED_HEADERS = {
 
 def header_check(target):
     target = normalize_target(target)
+    validate_public_target(target)
     url = f"https://{target}"
 
     findings = []
@@ -233,7 +267,7 @@ def header_check(target):
         response = requests.get(
             url,
             timeout=5,
-            allow_redirects=True,
+            allow_redirects=False,
             headers={"User-Agent": "PhantomScan/2.2"},
         )
 
