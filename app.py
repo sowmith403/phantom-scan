@@ -47,7 +47,7 @@ def protect_post_requests():
     if "csrf_token" not in session:
         session["csrf_token"] = os.urandom(32).hex()
     if request.method == "POST":
-        supplied = request.form.get("csrf_token", "")
+        supplied = request.form.get("csrf_token", "") or request.headers.get("X-CSRF-Token", "")
         expected = session.get("csrf_token", "")
         import hmac
         if not supplied or not expected or not hmac.compare_digest(supplied, expected):
