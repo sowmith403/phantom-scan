@@ -138,6 +138,7 @@
       <div class="scan-card">
         <h2>◎ New Security Scan</h2>
         <form method="POST" action="/scan" id="scanForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <div class="scan-input-wrap">
             <input
               type="text"
